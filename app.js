@@ -16,7 +16,11 @@ const db = getFirestore(app);
 
 document.getElementById('btnNovo').addEventListener('click', () => {
     document.getElementById('formContainer').style.display = 'block';
-    document.getElementById('editId').value = ""; // Limpa ID para novo cadastro
+    document.getElementById('editId').value = "";
+    document.getElementById('nome').value = "";
+    document.getElementById('telefone').value = "";
+    document.getElementById('email').value = "";
+    document.getElementById('aniversario').value = "";
 });
 
 document.getElementById('btnCancelar').addEventListener('click', () => {
@@ -33,6 +37,8 @@ document.getElementById('btnSalvar').addEventListener('click', async () => {
         dtContato: serverTimestamp()
     };
 
+    if (!dados.nome) { alert("O campo Nome é obrigatório!"); return; }
+
     try {
         if (id) {
             await updateDoc(doc(db, "contatos", id), dados);
@@ -45,13 +51,6 @@ document.getElementById('btnSalvar').addEventListener('click', async () => {
     }
 });
 
-window.excluirContato = async (id) => {
-    if (confirm("Deseja realmente excluir este contato?")) {
-        await deleteDoc(doc(db, "contatos", id));
-        location.reload();
-    }
-};
-
 window.editarContato = (id, nome, tel, email, aniv) => {
     document.getElementById('editId').value = id;
     document.getElementById('nome').value = nome;
@@ -59,6 +58,19 @@ window.editarContato = (id, nome, tel, email, aniv) => {
     document.getElementById('email').value = email;
     document.getElementById('aniversario').value = aniv;
     document.getElementById('formContainer').style.display = 'block';
+};
+
+window.excluirContato = async (id) => {
+    console.log("Tentando excluir o ID:", id);
+    if (confirm("Deseja realmente excluir este contato?")) {
+        try {
+            await deleteDoc(doc(db, "contatos", id));
+            console.log("Excluído com sucesso!");
+            location.reload();
+        } catch (error) {
+            console.error("Erro ao excluir: ", error);
+        }
+    }
 };
 
 async function carregarTabela(termoBusca = "") {
@@ -72,23 +84,31 @@ async function carregarTabela(termoBusca = "") {
 
     const snap = await getDocs(q);
     
-    snap.forEach((doc) => {
-        const d = doc.data();
-        tbody.innerHTML += `<tr>
-            <td>${doc.id.substring(0, 5)}</td>
+    snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const tr = document.createElement('tr');
+        
+        tr.innerHTML = `
+            <td>${docSnap.id.substring(0, 5)}</td>
             <td>${d.nome}</td>
             <td>${d.telefone}</td>
             <td>${d.email}</td>
             <td>${d.aniversario || ''}</td>
-            <td>
-                <button class="btn btn-sm btn-outline-primary" onclick="editarContato('${doc.id}','${d.nome}','${d.telefone}','${d.email}','${d.aniversario}')">
-                    <i class="bi bi-pencil-fill"></i>
-                </button>
-                <button class="btn btn-sm btn-outline-danger" onclick="excluirContato('${doc.id}')">
-                    <i class="bi bi-trash-fill"></i>
-                </button>
-            </td>
-        </tr>`;
+            <td id="td-${docSnap.id}"></td>
+        `;
+        
+        const btnEdit = document.createElement('button');
+        btnEdit.className = "btn btn-sm btn-outline-primary me-2";
+        btnEdit.innerHTML = `<i class="bi bi-pencil-fill"></i>`;
+        btnEdit.onclick = () => editarContato(docSnap.id, d.nome, d.telefone, d.email, d.aniversario);
+        
+        const btnDel = document.createElement('button');
+        btnDel.className = "btn btn-sm btn-outline-danger";
+        btnDel.innerHTML = `<i class="bi bi-trash-fill"></i>`;
+        btnDel.onclick = () => excluirContato(docSnap.id);
+        
+        tr.querySelector(`#td-${docSnap.id}`).append(btnEdit, btnDel);
+        tbody.appendChild(tr);
     });
 }
 
